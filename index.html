@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcomPredict — E-Commerce Sales Prediction & EDA Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #060d1f;
+      color: #f1f5f9;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    input[type=range] {
+      accent-color: #3b82f6;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 999px;
+    }
+    .nav-link {
+      color: #94a3b8;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .nav-link:hover, .nav-link.active {
+      color: #60a5fa;
+      font-weight: 700;
+    }
+    .drop-zone.dragover {
+      border-color: #3b82f6;
+      background-color: rgba(30, 58, 138, 0.25);
+    }
+    .highlight-sales {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(12, 26, 58, 0.95));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.08);
+    }
+    .highlight-discount {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(12, 26, 58, 0.95));
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-[#081229]/95 backdrop-blur border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" onclick="showPage('home'); return false;" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-extrabold text-base shadow-md shadow-blue-950">E</div>
+        <span class="font-extrabold text-lg tracking-tight text-white">EcomPredict</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm">
+        <button onclick="showPage('home')" id="nav-home" class="nav-link active">Home</button>
+        <button onclick="showPage('predictor')" id="nav-predictor" class="nav-link">Try Predictor</button>
+        <button onclick="showPage('how')" id="nav-how" class="nav-link">How It Works</button>
+        <button onclick="showPage('login')" id="nav-login" class="nav-link">Login</button>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <span id="user-badge" class="hidden text-xs font-medium text-blue-300 bg-blue-950/90 border border-blue-800/70 px-3 py-1.5 rounded-lg">
+          <span id="user-email-label"></span>
+        </span>
+        <button id="header-login-btn" onclick="showPage('login')" class="px-3.5 py-2 rounded-lg border border-slate-700 bg-[#0c1a3a] text-slate-200 text-xs sm:text-sm font-semibold hover:border-blue-500 transition">Login</button>
+        <button id="header-logout-btn" onclick="handleLogout()" class="hidden px-3 py-2 rounded-lg border border-slate-700 bg-[#0c1a3a] text-slate-300 text-xs font-semibold hover:text-rose-400 hover:border-rose-500/50 transition">Logout</button>
+        <button onclick="showPage('predictor')" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-semibold hover:bg-blue-500 transition shadow-sm shadow-blue-950">Try Predictor</button>
+      </div>
+    </div>
+
+    <div class="md:hidden border-t border-slate-800 px-4 py-2 flex items-center justify-between text-xs overflow-x-auto gap-4 bg-[#0a1633]">
+      <button onclick="showPage('home')" id="mnav-home" class="nav-link active whitespace-nowrap">Home</button>
+      <button onclick="showPage('predictor')" id="mnav-predictor" class="nav-link whitespace-nowrap">Try Predictor</button>
+      <button onclick="showPage('how')" id="mnav-how" class="nav-link whitespace-nowrap">How It Works</button>
+      <button onclick="showPage('login')" id="mnav-login" class="nav-link whitespace-nowrap">Login</button>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: HOME ==================== -->
+  <div id="page-home" class="flex-grow">
+    <section class="border-b border-slate-800 bg-gradient-to-b from-[#0b1938] to-[#060d1f]">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/90 border border-blue-800 text-blue-300 text-xs font-semibold">
+            <span>CSV Data Analysis • Exploratory Visuals • ML Sales & Discount Predictions</span>
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+            Upload Your E-Commerce CSV. Get Instant EDA Charts, Category Forecasts &amp; Discount Recommendations.
+          </h1>
+          <p class="text-base text-slate-300 leading-relaxed max-w-2xl">
+            EcomPredict lets online sellers and analysts upload real e-commerce sales CSV datasets to automatically generate visual Exploratory Data Analysis, category-wise predicted sales, and optimal discount recommendations.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button onclick="showPage('predictor')" class="px-5 py-3 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-500 transition shadow-md shadow-blue-950">Try Predictor &amp; Upload CSV</button>
+            <button onclick="showPage('login')" class="px-5 py-3 rounded-lg bg-[#0d1c3d] border border-slate-700 text-slate-200 text-sm font-semibold hover:bg-slate-800 transition">Account Login</button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-5 shadow-2xl shadow-black/40 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <span class="text-sm font-bold text-white">Live Forecast Snapshot</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">Updated</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+                <div class="text-xs text-emerald-300 font-semibold">Top Category Forecast</div>
+                <div class="text-lg font-extrabold text-white mt-1">Electronics</div>
+                <div class="text-xs text-slate-300 mono">₹14,85,000 (+18.2%)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                <div class="text-xs text-amber-300 font-semibold">Best Discount Rec.</div>
+                <div class="text-lg font-extrabold text-white mt-1">15% Off</div>
+                <div class="text-xs text-slate-300 mono">Est. +24% Unit Lift</div>
+              </div>
+            </div>
+            <div class="text-xs text-slate-400">
+              Click <strong class="text-blue-400">Try Predictor</strong> to upload your CSV or load the demo dataset for full interactive charts and category recommendations.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-6 space-y-2">
+        <div class="text-emerald-400 font-bold text-sm uppercase tracking-wider">New Highlight</div>
+        <h3 class="text-lg font-bold text-white">Predicted Sales per Category</h3>
+        <p class="text-sm text-slate-400">Separate highlighted breakdown showing projected revenue, growth percentage, and confidence level for every product category.</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-6 space-y-2">
+        <div class="text-amber-400 font-bold text-sm uppercase tracking-wider">New Highlight</div>
+        <h3 class="text-lg font-bold text-white">Discount Recommendations</h3>
+        <p class="text-sm text-slate-400">Actionable discount percentages tailored by category elasticity, highlighting expected sales lift and optimal promo timing.</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-6 space-y-2">
+        <div class="text-blue-400 font-bold text-sm uppercase tracking-wider">Core Engine</div>
+        <h3 class="text-lg font-bold text-white">Instant CSV EDA Charts</h3>
+        <p class="text-sm text-slate-400">Drag and drop any e-commerce CSV to inspect bar charts, seasonal pie charts, and price vs. sales scatter plots.</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 2: PREDICTOR ==================== -->
+  <div id="page-predictor" class="hidden flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-6">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">E-Commerce Predictor &amp; EDA Workspace</h2>
+        <p class="text-sm text-slate-400 mt-1">Upload a CSV file or use the built-in dataset to view predicted sales per category and discount recommendations.</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <button onclick="loadDemoData()" class="px-4 py-2 rounded-lg bg-[#0d1c3d] border border-blue-500/50 text-blue-300 text-xs sm:text-sm font-semibold hover:bg-blue-950 transition">Load Sample Data</button>
+        <label class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-semibold hover:bg-blue-500 transition cursor-pointer">
+          Upload CSV
+          <input type="file" id="csv-input" accept=".csv" class="hidden" onchange="handleCSVUpload(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Drop Zone -->
+    <div id="drop-zone" class="drop-zone rounded-2xl border-2 border-dashed border-slate-700 bg-[#0a1633]/60 p-6 text-center transition">
+      <p class="text-sm text-slate-300">Drag &amp; drop your CSV here (<span class="mono text-blue-300">Category, Price, Units, Discount, Season</span>) or click <strong class="text-blue-400">Upload CSV</strong> above.</p>
+      <p id="dataset-status" class="text-xs text-emerald-400 mt-2 font-medium"></p>
+    </div>
+
+    <!-- ============ HIGHLIGHTED SECTION 1: PREDICTED SALES PER CATEGORY ============ -->
+    <section class="highlight-sales rounded-2xl p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-500/25 pb-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+            ★ Highlighted Forecast
+          </span>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-white">Predicted Sales per Category</h3>
+          <p class="text-xs sm:text-sm text-emerald-100/80 mt-0.5">Individual next-period ML revenue forecasts computed separately for each product category.</p>
+        </div>
+        <div class="text-left sm:text-right">
+          <div class="text-xs text-emerald-200/80 uppercase tracking-wider font-semibold">Total Predicted Sales</div>
+          <div id="total-predicted-sales" class="text-2xl font-extrabold text-emerald-400 mono">₹0</div>
+        </div>
+      </div>
+
+      <div id="category-sales-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="rounded-xl bg-[#081229]/90 border border-emerald-500/25 p-4">
+        <h4 class="text-sm font-bold text-emerald-300 mb-3">Actual vs. Predicted Sales by Category</h4>
+        <div class="h-64">
+          <canvas id="predictedCategoryChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HIGHLIGHTED SECTION 2: PREDICTED DISCOUNT RECOMMENDATIONS ============ -->
+    <section class="highlight-discount rounded-2xl p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-500/25 pb-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+            ★ Actionable Recommendations
+          </span>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-white">Predicted Discount Recommendations</h3>
+          <p class="text-xs sm:text-sm text-amber-100/80 mt-0.5">Optimal discount tiers suggested per category to maximize sales volume while protecting profit margins.</p>
+        </div>
+        <div class="flex items-center gap-3 bg-[#081229]/80 border border-amber-500/30 rounded-xl px-4 py-2">
+          <label for="elasticity-slider" class="text-xs text-amber-200 font-semibold whitespace-nowrap">Promo Aggressiveness:</label>
+          <input type="range" id="elasticity-slider" min="0.8" max="1.4" step="0.1" value="1.0" oninput="updateElasticity(this.value)" class="w-24" />
+          <span id="elasticity-val" class="text-xs font-bold text-amber-400 mono">1.0x</span>
+        </div>
+      </div>
+
+      <div id="discount-rec-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="overflow-x-auto rounded-xl border border-amber-500/25 bg-[#081229]/90">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-amber-500/10 text-amber-200 border-b border-amber-500/20">
+            <tr>
+              <th class="px-4 py-3 font-bold">Category</th>
+              <th class="px-4 py-3 font-bold">Current Avg Discount</th>
+              <th class="px-4 py-3 font-bold">Recommended Discount</th>
+              <th class="px-4 py-3 font-bold">Est. Sales Lift</th>
+              <th class="px-4 py-3 font-bold">Priority</th>
+              <th class="px-4 py-3 font-bold">Strategy Note</th>
+            </tr>
+          </thead>
+          <tbody id="discount-rec-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ EXPLORATORY DATA ANALYSIS (EDA) ============ -->
+    <section class="space-y-4">
+      <h3 class="text-xl font-extrabold text-white">Exploratory Data Analysis (EDA)</h3>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-5">
+          <h4 class="text-sm font-bold text-slate-200 mb-3">Seasonal Share</h4>
+          <div class="h-64"><canvas id="seasonalPieChart"></canvas></div>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-5">
+          <h4 class="text-sm font-bold text-slate-200 mb-3">Price vs. Sales Units (Scatter)</h4>
+          <div class="h-64"><canvas id="priceScatterChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== PAGE 3: HOW IT WORKS ==================== -->
+  <div id="page-how" class="hidden flex-grow max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
+    <h2 class="text-3xl font-extrabold text-white">How EcomPredict Works</h2>
+    <div class="space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+      <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-6">
+        <h3 class="font-bold text-white text-lg mb-1">1. CSV Parsing &amp; Backend API</h3>
+        <p class="text-slate-400">PapaParse reads your uploaded CSV in the browser and sends the structured rows to the Express.js backend (<span class="mono text-blue-300">/api/predict</span>).</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-6">
+        <h3 class="font-bold text-emerald-400 text-lg mb-1">2. Category Sales Prediction</h3>
+        <p class="text-slate-400">The backend computes an independent next-period sales forecast for each category factoring in baseline revenue, price elasticity, and promo aggressiveness.</p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-[#0c1a3a] p-6">
+        <h3 class="font-bold text-amber-400 text-lg mb-1">3. Discount Recommendation Engine</h3>
+        <p class="text-slate-400">Historical discount levels are analyzed against unit volume to recommend an optimal discount tier for every category while protecting margins.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 4: LOGIN ==================== -->
+  <div id="page-login" class="hidden flex-grow flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-[#0c1a3a] p-8 space-y-6 shadow-2xl">
+      <div>
+        <h2 class="text-2xl font-extrabold text-white">Account Login</h2>
+        <p class="text-xs text-slate-400 mt-1">Sign in to save your session and explore EcomPredict.</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Email</label>
+          <input type="email" id="login-email" required placeholder="analyst@ecompredict.com" class="w-full px-3.5 py-2.5 rounded-lg bg-[#081229] border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-lg bg-[#081229] border border-slate-700 text-white text-sm focus:outline-none focus:border-blue-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm transition">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-800 bg-[#081229] py-6 text-center text-xs text-slate-500">
+    EcomPredict © 2026 • E-Commerce Sales Prediction &amp; EDA Platform
+  </footer>
+
+  <script>
+    const API_BASE = 'http://localhost:3000/api';
+    let rawData = [];
+    let promoFactor = 1.0;
+    let charts = {};
+
+    function showPage(page) {
+      ['home', 'predictor', 'how', 'login'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== page);
+        const nav = document.getElementById('nav-' + p);
+        const mnav = document.getElementById('mnav-' + p);
+        if (nav) nav.classList.toggle('active', p === page);
+        if (mnav) mnav.classList.toggle('active', p === page);
+      });
+      if (page === 'predictor' && rawData.length === 0) {
+        loadDemoData();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+
+      try {
+        const res = await fetch(`${API_BASE}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        if (!res.ok) throw new Error('Login failed');
+      } catch (err) {
+        console.warn('Backend unreachable, using client-side session:', err);
+      }
+
+      document.getElementById('user-email-label').textContent = email;
+      document.getElementById('user-badge').classList.remove('hidden');
+      document.getElementById('header-login-btn').classList.add('hidden');
+      document.getElementById('header-logout-btn').classList.remove('hidden');
+      showPage('predictor');
+    }
+
+    function handleLogout() {
+      document.getElementById('user-badge').classList.add('hidden');
+      document.getElementById('header-login-btn').classList.remove('hidden');
+      document.getElementById('header-logout-btn').classList.add('hidden');
+      showPage('home');
+    }
+
+    function handleCSVUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      Papa.parse(file, {
+        header: true,
+        dynamicTyping: true,
+        skipEmptyLines: true,
+        complete: async function(results) {
+          rawData = results.data.map(r => ({
+            Category: r.Category || r.category || 'General',
+            Price: Number(r.Price || r.price || 50),
+            Units: Number(r.Units || r.units || r.Sales_Units || 100),
+            Discount: Number(r.Discount || r.discount || 0),
+            Season: r.Season || r.season || 'Regular'
+          }));
+          document.getElementById('dataset-status').textContent = `Loaded ${rawData.length} rows from "${file.name}"`;
+          await fetchPredictions();
+        }
+      });
+    }
+
+    async function loadDemoData() {
+      try {
+        const res = await fetch(`${API_BASE}/sample-data`);
+        const data = await res.json();
+        rawData = data.rows;
+        document.getElementById('dataset-status').textContent = `Loaded sample dataset from backend API (${rawData.length} records).`;
+        await fetchPredictions();
+      } catch (err) {
+        document.getElementById('dataset-status').textContent = 'Start the backend server (node server.js) on port 3000 to load predictions.';
+      }
+    }
+
+    async function updateElasticity(val) {
+      promoFactor = Number(val);
+      document.getElementById('elasticity-val').textContent = promoFactor.toFixed(1) + 'x';
+      await fetchPredictions();
+    }
+
+    async function fetchPredictions() {
+      try {
+        const res = await fetch(`${API_BASE}/predict`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows: rawData, promoFactor })
+        });
+        const data = await res.json();
+        renderAll(data);
+      } catch (err) {
+        console.error('Prediction API error:', err);
+      }
+    }
+
+    function renderAll(data) {
+      const { totalPredictedSales, insights, seasonShare } = data;
+      document.getElementById('total-predicted-sales').textContent = '₹' + totalPredictedSales.toLocaleString('en-IN');
+
+      // 1. Predicted Sales per Category Cards
+      const salesCardsEl = document.getElementById('category-sales-cards');
+      salesCardsEl.innerHTML = insights.map(c => `
+        <div class="rounded-xl bg-[#081229]/95 border border-emerald-500/35 p-4 space-y-2 hover:border-emerald-400 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">${c.category}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">+${c.growthPct}%</span>
+          </div>
+          <div class="text-2xl font-extrabold text-white mono">₹${c.predictedSales.toLocaleString('en-IN')}</div>
+          <div class="text-xs text-slate-400">Actual: <span class="text-slate-200 mono">₹${c.actualSales.toLocaleString('en-IN')}</span></div>
+        </div>
+      `).join('');
+
+      // 2. Discount Recommendation Cards
+      const discCardsEl = document.getElementById('discount-rec-cards');
+      discCardsEl.innerHTML = insights.map(c => {
+        const badgeColor = c.priority === 'High'
+          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+          : c.priority === 'Medium'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+          : 'bg-blue-500/20 text-blue-300 border-blue-500/40';
+        return `
+          <div class="rounded-xl bg-[#081229]/95 border border-amber-500/35 p-4 space-y-2 hover:border-amber-400 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">${c.category}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}">${c.priority}</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <span class="text-3xl font-extrabold text-amber-400 mono">${c.recDiscount}%</span>
+              <span class="text-xs text-slate-400">Recommended Off</span>
+            </div>
+            <div class="text-xs text-emerald-300 font-semibold">Est. +${c.estLift}% Sales Lift</div>
+            <p class="text-[11px] text-slate-400 leading-snug">${c.strategy}</p>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Discount Table
+      const discTableEl = document.getElementById('discount-rec-table');
+      discTableEl.innerHTML = insights.map(c => `
+        <tr class="hover:bg-amber-500/5 transition">
+          <td class="px-4 py-3 font-semibold text-white">${c.category}</td>
+          <td class="px-4 py-3 mono text-slate-300">${c.avgDiscount}%</td>
+          <td class="px-4 py-3 mono font-bold text-amber-400">${c.recDiscount}% Off</td>
+          <td class="px-4 py-3 mono text-emerald-400 font-semibold">+${c.estLift}%</td>
+          <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-800 text-amber-300">${c.priority}</span></td>
+          <td class="px-4 py-3 text-slate-300">${c.strategy}</td>
+        </tr>
+      `).join('');
+
+      renderCharts(insights, seasonShare);
+    }
+
+    function renderCharts(insights, seasonShare) {
+      Object.values(charts).forEach(ch => ch.destroy());
+
+      charts.predCat = new Chart(document.getElementById('predictedCategoryChart'), {
+        type: 'bar',
+        data: {
+          labels: insights.map(c => c.category),
+          datasets: [
+            { label: 'Actual Sales (₹)', data: insights.map(c => c.actualSales), backgroundColor: '#3b82f6', borderRadius: 6 },
+            { label: 'Predicted Sales (₹)', data: insights.map(c => c.predictedSales), backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1' } } },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+
+      charts.pie = new Chart(document.getElementById('seasonalPieChart'), {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(seasonShare),
+          datasets: [{
+            data: Object.values(seasonShare),
+            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } }
+        }
+      });
+
+      charts.scatter = new Chart(document.getElementById('priceScatterChart'), {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Price vs Units Sold',
+            data: rawData.map(r => ({ x: r.Price, y: r.Units })),
+            backgroundColor: '#60a5fa',
+            pointRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: '#cbd5e1' } } },
+          scales: {
+            x: { title: { display: true, text: 'Price (₹)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+            y: { title: { display: true, text: 'Units Sold', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+          }
+        }
+      });
+    }
+
+    const dz = document.getElementById('drop-zone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        handleCSVUpload({ target: { files: [file] } });
+      }
+    });
+  </script>
+</body>
+</html>
